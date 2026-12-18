@@ -35,14 +35,33 @@ Label defaults to the node id. Edge type defaults to `request`.
 
 ## Top-level structure
 
-| Key         | Type   | Required | Description                      |
-| ----------- | ------ | -------- | -------------------------------- |
-| `agentic`   | string | yes      | Spec version (`"0.1"`)           |
-| `diagram`   | object | no       | Diagram metadata                 |
-| `nodes`     | map    | no       | Node definitions (id → node)     |
-| `edges`     | array  | no       | Connections between nodes        |
-| `scenarios` | map    | no       | Flow definitions (id → scenario) |
-| `layout`    | object | no       | Visual/rendering hints           |
+| Key          | Type   | Required | Description                          |
+| ------------ | ------ | -------- | ------------------------------------ |
+| `agentic`    | string | yes      | Spec version (`"0.1"`)               |
+| `diagram`    | object | no       | Diagram metadata                     |
+| `nodes`      | map    | no       | Node definitions (id → node)         |
+| `edges`      | array  | no       | Connections between nodes            |
+| `scenarios`  | map    | no       | Flow definitions (id → scenario)     |
+| `extensions` | map    | no       | Namespaced portable data (see below) |
+| `layout`     | object | no       | Visual/rendering hints               |
+
+## Portable extensions
+
+The optional `extensions` map may appear at the document root, on a node (including a component), on either form of edge, or on a scenario. Each key has at least two dot-separated labels in lower-case reverse-domain notation, such as `com.example.governance`. Labels use ASCII letters, digits and interior hyphens and are at most 63 characters each.
+
+```yaml
+agentic: '0.1'
+extensions:
+  com.example.governance:
+    review:
+      required: true
+      teams: [security, platform]
+  org.example.future: [draft, 3, null]
+```
+
+Values are JSON data: null, booleans, finite numbers, strings, arrays and objects. Object keys named `__proto__`, `constructor` or `prototype` are forbidden at any depth. Treat unknown namespaces as opaque data and preserve them during unrelated edits. Standard properties, scalar node metadata and edge presentation hints keep their existing meaning. Keep private source bindings outside this portable format. Omit extension data by default when generating AI context, public previews or diagnostics.
+
+Each map permits up to 32 namespaces. Each nested array or object permits up to 64 entries, and every key is limited to 128 UTF-8 bytes. Each namespace value starts at depth zero and its descendants can reach depth eight. The compact JSON encoding of each map is limited to 16 KiB, with a combined limit of 64 KiB across all maps in one document. The package validator enforces these limits on parsed data, including repeated references to the same value.
 
 ## Diagram
 

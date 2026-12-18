@@ -7,6 +7,7 @@
   "required": ["agentic"],
   "additionalProperties": false,
   "properties": {
+    "extensions": { "$ref": "#/$defs/extensions" },
     "agentic": {
       "type": "string",
       "const": "0.1",
@@ -31,6 +32,38 @@
     "layout": { "$ref": "#/$defs/layout" }
   },
   "$defs": {
+    "extensions": {
+      "type": "object",
+      "description": "Portable extension values. The package validator also enforces depth and UTF-8 byte limits.",
+      "maxProperties": 32,
+      "propertyNames": {
+        "maxLength": 128,
+        "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?![\\s\\S])"
+      },
+      "additionalProperties": { "$ref": "#/$defs/extensionValue" }
+    },
+    "extensionValue": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "number" },
+        { "type": "string" },
+        {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/extensionValue" }
+        },
+        {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "maxLength": 128,
+            "not": { "enum": ["__proto__", "constructor", "prototype"] }
+          },
+          "additionalProperties": { "$ref": "#/$defs/extensionValue" }
+        }
+      ]
+    },
     "stableId": {
       "type": "string",
       "minLength": 1,
@@ -150,6 +183,7 @@
           "type": "string",
           "description": "Audience scope. Primarily for memory nodes. Preset values: per-user, per-session, global. Freeform strings accepted."
         },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/nodeMetadata" },
         "edges": {
           "type": "array",
@@ -230,6 +264,7 @@
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
         "target_handle": { "$ref": "#/$defs/handlePosition" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/edgeMetadata" }
       }
     },
@@ -255,6 +290,7 @@
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
         "target_handle": { "$ref": "#/$defs/handlePosition" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/edgeMetadata" }
       }
     },
@@ -329,6 +365,7 @@
       "properties": {
         "name": { "type": "string" },
         "description": { "type": "string" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "steps": {
           "type": "array",
           "items": { "$ref": "#/$defs/step" }
