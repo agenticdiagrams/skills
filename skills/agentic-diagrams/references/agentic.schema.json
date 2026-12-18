@@ -31,6 +31,21 @@
     "layout": { "$ref": "#/$defs/layout" }
   },
   "$defs": {
+    "stableId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "allOf": [
+        { "pattern": "\\S" },
+        {
+          "not": {
+            "pattern": "[/\u0000-\u001f\u007f-\u009f]"
+          }
+        },
+        { "not": { "pattern": "^(?:\\.\\.?|__[\\s\\S]*__)$" } }
+      ],
+      "description": "Stable identity, at most 256 UTF-8 bytes. Must contain a non-whitespace character. Slashes, control characters and reserved IDs (., .., and __name__ forms) are invalid."
+    },
     "diagram": {
       "type": "object",
       "description": "Diagram metadata. All fields optional, name defaults to Untitled",
@@ -89,8 +104,14 @@
       "additionalProperties": false,
       "properties": {
         "type": { "$ref": "#/$defs/nodeType" },
-        "label": { "type": "string", "description": "Display name (defaults to node id)" },
-        "sub_title": { "type": "string", "description": "Secondary display text below label" },
+        "label": {
+          "type": "string",
+          "description": "Display name (defaults to node id)"
+        },
+        "sub_title": {
+          "type": "string",
+          "description": "Secondary display text below label"
+        },
         "badge": {
           "type": "string",
           "description": "Short tag shown on the node, e.g. NEW or beta"
@@ -192,6 +213,7 @@
       "required": ["from", "to"],
       "additionalProperties": false,
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "from": { "type": "string", "description": "Source node id" },
         "to": { "type": "string", "description": "Target node id" },
         "type": { "$ref": "#/$defs/edgeType" },
@@ -200,7 +222,10 @@
           "type": "string",
           "description": "Branch condition expression, e.g. 'approved', 'score > 0.8', 'default'"
         },
-        "animated": { "type": "boolean", "description": "Show animated flow on connection" },
+        "animated": {
+          "type": "boolean",
+          "description": "Show animated flow on connection"
+        },
         "arrows": { "$ref": "#/$defs/edgeArrows" },
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
@@ -214,6 +239,7 @@
       "required": ["to"],
       "additionalProperties": false,
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "to": { "type": "string", "description": "Target node id" },
         "type": { "$ref": "#/$defs/edgeType" },
         "label": { "type": "string" },
@@ -221,7 +247,10 @@
           "type": "string",
           "description": "Branch condition expression, e.g. 'approved', 'score > 0.8', 'default'"
         },
-        "animated": { "type": "boolean", "description": "Show animated flow on connection" },
+        "animated": {
+          "type": "boolean",
+          "description": "Show animated flow on connection"
+        },
         "arrows": { "$ref": "#/$defs/edgeArrows" },
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
@@ -265,12 +294,19 @@
         { "required": ["from", "to"], "not": { "required": ["nodes"] } },
         {
           "required": ["nodes"],
-          "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] }
+          "not": {
+            "anyOf": [{ "required": ["from"] }, { "required": ["to"] }, { "required": ["edge"] }]
+          }
         }
       ],
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "from": { "type": "string", "description": "Source node id" },
         "to": { "type": "string", "description": "Target node id" },
+        "edge": {
+          "$ref": "#/$defs/stableId",
+          "description": "ID of a connection with the same directed from/to endpoints"
+        },
         "nodes": {
           "type": "array",
           "description": "Node ids highlighted together at this step. Use instead of from/to when a step involves one node, or more than two.",
@@ -325,7 +361,10 @@
       "properties": {
         "borderless": { "type": "boolean" },
         "icon_url": { "type": "string", "format": "uri" },
-        "icon_layout": { "type": "string", "enum": ["left", "right", "top", "bottom"] },
+        "icon_layout": {
+          "type": "string",
+          "enum": ["left", "right", "top", "bottom"]
+        },
         "image_url": { "type": "string", "format": "uri" }
       }
     },

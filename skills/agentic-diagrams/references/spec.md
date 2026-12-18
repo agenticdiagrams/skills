@@ -240,6 +240,7 @@ Both forms produce identical results. On import, inline edges are merged with to
 
 | Property        | Type    | Required       | Default   | Description                                 |
 | --------------- | ------- | -------------- | --------- | ------------------------------------------- |
+| `id`            | string  | no             | —         | Stable connection ID                        |
 | `from`          | string  | top-level only | —         | Source node id (inferred when inline)       |
 | `to`            | string  | yes            | —         | Target node id                              |
 | `type`          | string  | no             | `request` | Edge type (see below)                       |
@@ -250,6 +251,24 @@ Both forms produce identical results. On import, inline edges are merged with to
 | `source_handle` | string  | no             | —         | Connection point on source node (see below) |
 | `target_handle` | string  | no             | —         | Connection point on target node (see below) |
 | `metadata`      | object  | no             | —         | Presentation hints for the edge (see below) |
+
+### Connection identities
+
+A connection can have an optional `id`. Connection IDs are unique across the
+whole diagram, including inline and top-level edges. Preserve an ID when
+editing the label, type or position of its connection. Parallel edges can have
+the same endpoints and label and use different IDs.
+
+Connection and step IDs are strings with at least one non-whitespace
+character and a maximum of 256 UTF-8 bytes. They cannot contain a slash,
+C0 or C1 control characters, or an unpaired UTF-16 surrogate. The values
+`.`, `..`, and names enclosed in double underscores such as `__name__`
+are reserved. IDs are compared as written, including case and spaces.
+
+Documents that omit IDs remain valid. An editor can assign IDs when it
+imports a document and include them in a later save or export. An older
+editor may display the endpoints of a message while losing its connection
+identity on export. An older, strict 0.1 validator can reject the added fields.
 
 ### Edge metadata
 
@@ -350,6 +369,8 @@ scenarios:
 
 | Property   | Type   | Required | Default | Description                                            |
 | ---------- | ------ | -------- | ------- | ------------------------------------------------------ |
+| `id`       | string | no       | —       | Stable step ID, unique within its scenario             |
+| `edge`     | string | no       | —       | Connection ID used by this message step                |
 | `from`     | string | yes\*    | —       | Source node id                                         |
 | `to`       | string | yes\*    | —       | Target node id                                         |
 | `nodes`    | array  | yes\*    | —       | Node ids highlighted together (see below)              |
@@ -374,6 +395,31 @@ steps:
 ```
 
 `nodes` must list at least one id, with no duplicates.
+
+A message step can use `edge` to identify a connection explicitly. The named
+connection must exist and its directed endpoints must agree with the step's
+`from` and `to`. A highlight step cannot carry `edge`. Multiple steps can
+reference the same connection, each with its own step identity. Step order
+comes from the sequence. When a legacy step has two matching connections, its
+endpoints alone cannot identify which one it refers to.
+
+```yaml
+edges:
+  - { id: first_request, from: orchestrator, to: inventory-agent, label: Check stock }
+  - { id: retry, from: orchestrator, to: inventory-agent, label: Check stock }
+scenarios:
+  recovery:
+    name: Retry a request
+    steps:
+      - { id: attempt_1, edge: first_request, from: orchestrator, to: inventory-agent }
+      - { id: attempt_2, edge: retry, from: orchestrator, to: inventory-agent }
+      - { id: attempt_3, edge: retry, from: orchestrator, to: inventory-agent }
+```
+
+The package validator checks ID uniqueness, reference existence and endpoint
+agreement, and reports errors with JSON Pointer field paths. The standalone
+JSON Schema checks the field shapes and leaves cross-reference checks and the
+exact UTF-8 byte limit and lone surrogate rejection to the package validator.
 
 ### Fragment
 
@@ -482,7 +528,7 @@ layout:
 
 **`from`/`to` not `source`/`target`** — Consistent between edges and scenario steps. More readable.
 
-**Edges as array, not map** — Edge IDs aren't meaningful to humans. Auto-generated on import.
+**Edges as an array** — An optional ID identifies a connection for references while the array keeps inline and top-level connections concise.
 
 **Inline or top-level edges** — Edges can be defined on the node (`edges:` array, `from` inferred) or in the top-level `edges:` array (explicit `from`/`to`). Both forms produce identical results and can be mixed. Inline form is more terse and co-locates connections with the node; top-level form is better for responses and cross-cutting edges.
 
