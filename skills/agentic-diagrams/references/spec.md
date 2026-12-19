@@ -35,15 +35,91 @@ Label defaults to the node id. Edge type defaults to `request`.
 
 ## Top-level structure
 
-| Key          | Type   | Required | Description                          |
-| ------------ | ------ | -------- | ------------------------------------ |
-| `agentic`    | string | yes      | Spec version (`"0.1"`)               |
-| `diagram`    | object | no       | Diagram metadata                     |
-| `nodes`      | map    | no       | Node definitions (id → node)         |
-| `edges`      | array  | no       | Connections between nodes            |
-| `scenarios`  | map    | no       | Flow definitions (id → scenario)     |
-| `extensions` | map    | no       | Namespaced portable data (see below) |
-| `layout`     | object | no       | Visual/rendering hints               |
+| Key            | Type   | Required | Description                          |
+| -------------- | ------ | -------- | ------------------------------------ |
+| `agentic`      | string | yes      | Spec version (`"0.1"`)               |
+| `diagram`      | object | no       | Diagram metadata                     |
+| `nodes`        | map    | no       | Node definitions (id → node)         |
+| `edges`        | array  | no       | Connections between nodes            |
+| `scenarios`    | map    | no       | Flow definitions (id → scenario)     |
+| `extensions`   | map    | no       | Namespaced portable data (see below) |
+| `layout`       | object | no       | Visual/rendering hints               |
+| `views`        | map    | no       | Named projections of the model       |
+| `layers`       | map    | no       | Named presentation memberships       |
+| `architecture` | map    | no       | C4 roles and drill-down targets      |
+| `tags`         | map    | no       | Exact, case-sensitive tags per node  |
+
+## Model views
+
+The implicit All view presents the model with its base layout. Each saved view has a stable key, a display `name` and an explicit `nodes` list. Start with `nodes: []` for a tag-driven view. The reserved view key `all` refers to the implicit view in the application.
+
+```yaml
+tags:
+  writer: [worker]
+  planner: [worker]
+views:
+  engineering:
+    name: Engineering
+    nodes: [web-search, workers-zone]
+    include_tags: [worker]
+    exclude_nodes: [planner]
+    exclude_edges: [search-unused]
+    positions:
+      writer: [320, 140]
+    edge_bends:
+      search: null
+    collapsed:
+      workers-zone: false
+    visible_layers: [platform]
+```
+
+- Start with the explicit nodes and add nodes that match any value in `include_tags`. A tag filter can match future additions. Explicit `exclude_nodes` wins over both inclusion methods.
+- Omit `edges` to induce connections between visible nodes. A supplied `edges` list limits connections to those IDs, and `edges: []` shows none. `exclude_edges` removes individual connections in either mode. Every visible connection needs both endpoints.
+- Sparse `positions` use the same `[x, y]` coordinates as `layout.positions`. A missing override inherits the base value. `collapsed` maps node IDs to booleans, including `false` to override a collapsed default. `edge_bends` maps edge IDs to orthogonal routing overrides, with `null` restoring automatic routing.
+- Each non-null bend override has `source` and `target` handles and 1–24 `guides`. A handle is `n`, `e`, `s`, `w`, `auto`, `{ side, offset }` with an offset in [0, 1], or `{ x, y }`. Each guide is `{ axis, offset }` with alternating `x` and `y` axes. Guide offsets and optional `entry` and `exit` offsets range from −1,000,000 to 1,000,000.
+- Overrides may refer to model items currently hidden by the view. They apply when the item is visible. Keep personal camera position and navigation history in the client.
+
+## Layers
+
+Each layer has a stable key and a display `name`. Optional `nodes` and `edges` lists assign any number of layers to the same model item, including zone nodes. `locked: true` protects items with a visible membership in that layer. Node and edge memberships are independent, and unassigned items belong to the base. Deleting a layer preserves the model items.
+
+```yaml
+layers:
+  platform:
+    name: Platform
+    nodes: [worker, workers-zone, web-search]
+    edges: [search]
+  security:
+    name: Security
+    nodes: [web-search, review]
+    locked: true
+```
+
+The view's `visible_layers` saves its default layer selection. Omit it for all layers, or use an empty list for the unassigned base. A model item assigned to several layers is visible when any of its layers is enabled, subject to the view scope and, for an edge, its endpoints. Keep temporary toggles in the client until the user saves a new view default.
+
+## Architecture
+
+The `architecture` map adds a C4 role to an existing node, independent of the node's type or its canvas grouping. Roles are `person`, `system`, `container` and `component`. A node may reference one `parent` that also has a role, and parent chains must be acyclic. Choose at most one drill-down field per node. Use `detail_view` for an authored view or `source_url` for an absolute, credential-free HTTP(S) URI. Percent-encode literal brackets in the path, query or fragment and literal hash characters inside the fragment. Prefer source links pinned to a revision. Existing `linked_diagram` navigation has its own field.
+
+```yaml
+architecture:
+  assistant:
+    role: system
+  worker:
+    role: container
+    parent: assistant
+    detail_view: engineering
+  writer:
+    role: component
+    parent: worker
+    source_url: https://github.com/example/research/blob/c4da79e/writer.ts
+```
+
+### Validation and limits
+
+The package validator checks that references resolve to model nodes, explicit edge IDs (including inline edges), saved views or layers as appropriate. References use stable IDs of at most 256 UTF-8 bytes. The names `constructor` and `prototype` are reserved in addition to the stable ID restrictions. List entries are unique within each list. In programmatic inputs, an own optional field set to `undefined` is treated as omitted. Map entries and array items require actual values.
+
+A document can define up to 64 views and 64 layers, with up to 2,000 entries in node reference lists or node-keyed maps and 4,000 in edge reference lists or edge-keyed maps. Display names are nonblank and at most 128 characters. Each tag list has at most 32 nonblank tags of up to 64 characters. Source URLs are limited to 2,048 characters. When model sections are present, the validator supports a graph of up to 10,000 nodes and 20,000 edges and checks a shared budget of 20,000 entries across the four sections. The budget counts each property or list item read by section validation, including repeated aliases.
 
 ## Portable extensions
 
