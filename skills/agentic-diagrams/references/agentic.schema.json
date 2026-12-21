@@ -7,6 +7,7 @@
   "required": ["agentic"],
   "additionalProperties": false,
   "properties": {
+    "extensions": { "$ref": "#/$defs/extensions" },
     "agentic": {
       "type": "string",
       "const": "0.1",
@@ -28,9 +29,213 @@
       "description": "Flow definitions keyed by id",
       "additionalProperties": { "$ref": "#/$defs/scenario" }
     },
-    "layout": { "$ref": "#/$defs/layout" }
+    "layout": { "$ref": "#/$defs/layout" },
+    "views": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "allOf": [{ "$ref": "#/$defs/modelId" }, { "not": { "const": "all" } }] },
+      "additionalProperties": { "$ref": "#/$defs/view" }
+    },
+    "layers": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "$ref": "#/$defs/modelId" },
+      "additionalProperties": { "$ref": "#/$defs/layer" }
+    },
+    "architecture": {
+      "type": "object",
+      "maxProperties": 2000,
+      "propertyNames": { "$ref": "#/$defs/modelId" },
+      "additionalProperties": { "$ref": "#/$defs/architectureNode" }
+    },
+    "tags": {
+      "type": "object",
+      "maxProperties": 2000,
+      "propertyNames": { "$ref": "#/$defs/modelId" },
+      "additionalProperties": { "$ref": "#/$defs/tagList" }
+    }
   },
   "$defs": {
+    "modelId": {
+      "allOf": [{ "$ref": "#/$defs/stableId" }, { "not": { "enum": ["constructor", "prototype"] } }]
+    },
+    "modelName": { "type": "string", "maxLength": 128, "pattern": "\\S" },
+    "nodeIdList": {
+      "type": "array",
+      "maxItems": 2000,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/modelId" }
+    },
+    "edgeIdList": {
+      "type": "array",
+      "maxItems": 4000,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/modelId" }
+    },
+    "tagList": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "type": "string", "maxLength": 64, "pattern": "\\S" }
+    },
+    "view": {
+      "type": "object",
+      "required": ["name", "nodes"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/modelName" },
+        "nodes": { "$ref": "#/$defs/nodeIdList" },
+        "edges": { "$ref": "#/$defs/edgeIdList" },
+        "include_tags": { "$ref": "#/$defs/tagList" },
+        "exclude_nodes": { "$ref": "#/$defs/nodeIdList" },
+        "exclude_edges": { "$ref": "#/$defs/edgeIdList" },
+        "positions": {
+          "type": "object",
+          "maxProperties": 2000,
+          "propertyNames": { "$ref": "#/$defs/modelId" },
+          "additionalProperties": { "$ref": "#/$defs/point2d" }
+        },
+        "edge_bends": {
+          "type": "object",
+          "maxProperties": 4000,
+          "propertyNames": { "$ref": "#/$defs/modelId" },
+          "additionalProperties": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/edgeBends" }] }
+        },
+        "collapsed": {
+          "type": "object",
+          "maxProperties": 2000,
+          "propertyNames": { "$ref": "#/$defs/modelId" },
+          "additionalProperties": { "type": "boolean" }
+        },
+        "visible_layers": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/modelId" }
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/modelName" },
+        "nodes": { "$ref": "#/$defs/nodeIdList" },
+        "edges": { "$ref": "#/$defs/edgeIdList" },
+        "locked": { "type": "boolean" }
+      }
+    },
+    "architectureNode": {
+      "type": "object",
+      "required": ["role"],
+      "additionalProperties": false,
+      "not": { "required": ["source_url", "detail_view"] },
+      "properties": {
+        "role": { "enum": ["person", "system", "container", "component"] },
+        "parent": { "$ref": "#/$defs/modelId" },
+        "source_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri",
+          "pattern": "^[hH][tT][tT][pP][sS]?://[^/?#@\\s\\\\]+(?:[/?#][^\\s\\\\]*)?(?![\\s\\S])"
+        },
+        "detail_view": { "$ref": "#/$defs/modelId" }
+      }
+    },
+    "bendHandle": {
+      "anyOf": [
+        { "enum": ["n", "e", "s", "w", "auto"] },
+        {
+          "type": "object",
+          "required": ["side", "offset"],
+          "additionalProperties": false,
+          "properties": {
+            "side": { "enum": ["n", "e", "s", "w"] },
+            "offset": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["x", "y"],
+          "additionalProperties": false,
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        }
+      ]
+    },
+    "bendOffset": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
+    "edgeBends": {
+      "type": "object",
+      "required": ["source", "target", "guides"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "$ref": "#/$defs/bendHandle" },
+        "target": { "$ref": "#/$defs/bendHandle" },
+        "entry": { "$ref": "#/$defs/bendOffset" },
+        "exit": { "$ref": "#/$defs/bendOffset" },
+        "guides": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "required": ["axis", "offset"],
+            "additionalProperties": false,
+            "properties": {
+              "axis": { "enum": ["x", "y"] },
+              "offset": { "$ref": "#/$defs/bendOffset" }
+            }
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Portable extension values. The package validator also enforces depth and UTF-8 byte limits.",
+      "maxProperties": 32,
+      "propertyNames": {
+        "maxLength": 128,
+        "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?![\\s\\S])"
+      },
+      "additionalProperties": { "$ref": "#/$defs/extensionValue" }
+    },
+    "extensionValue": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "number" },
+        { "type": "string" },
+        {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/extensionValue" }
+        },
+        {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "maxLength": 128,
+            "not": { "enum": ["__proto__", "constructor", "prototype"] }
+          },
+          "additionalProperties": { "$ref": "#/$defs/extensionValue" }
+        }
+      ]
+    },
+    "stableId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "allOf": [
+        { "pattern": "\\S" },
+        {
+          "not": {
+            "pattern": "[/\u0000-\u001f\u007f-\u009f]"
+          }
+        },
+        { "not": { "pattern": "^(?:\\.\\.?|__[\\s\\S]*__)$" } }
+      ],
+      "description": "Stable identity, at most 256 UTF-8 bytes. Must contain a non-whitespace character. Slashes, control characters and reserved IDs (., .., and __name__ forms) are invalid."
+    },
     "diagram": {
       "type": "object",
       "description": "Diagram metadata. All fields optional, name defaults to Untitled",
@@ -89,8 +294,14 @@
       "additionalProperties": false,
       "properties": {
         "type": { "$ref": "#/$defs/nodeType" },
-        "label": { "type": "string", "description": "Display name (defaults to node id)" },
-        "sub_title": { "type": "string", "description": "Secondary display text below label" },
+        "label": {
+          "type": "string",
+          "description": "Display name (defaults to node id)"
+        },
+        "sub_title": {
+          "type": "string",
+          "description": "Secondary display text below label"
+        },
         "badge": {
           "type": "string",
           "description": "Short tag shown on the node, e.g. NEW or beta"
@@ -129,6 +340,7 @@
           "type": "string",
           "description": "Audience scope. Primarily for memory nodes. Preset values: per-user, per-session, global. Freeform strings accepted."
         },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/nodeMetadata" },
         "edges": {
           "type": "array",
@@ -192,6 +404,7 @@
       "required": ["from", "to"],
       "additionalProperties": false,
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "from": { "type": "string", "description": "Source node id" },
         "to": { "type": "string", "description": "Target node id" },
         "type": { "$ref": "#/$defs/edgeType" },
@@ -200,11 +413,15 @@
           "type": "string",
           "description": "Branch condition expression, e.g. 'approved', 'score > 0.8', 'default'"
         },
-        "animated": { "type": "boolean", "description": "Show animated flow on connection" },
+        "animated": {
+          "type": "boolean",
+          "description": "Show animated flow on connection"
+        },
         "arrows": { "$ref": "#/$defs/edgeArrows" },
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
         "target_handle": { "$ref": "#/$defs/handlePosition" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/edgeMetadata" }
       }
     },
@@ -214,6 +431,7 @@
       "required": ["to"],
       "additionalProperties": false,
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "to": { "type": "string", "description": "Target node id" },
         "type": { "$ref": "#/$defs/edgeType" },
         "label": { "type": "string" },
@@ -221,11 +439,15 @@
           "type": "string",
           "description": "Branch condition expression, e.g. 'approved', 'score > 0.8', 'default'"
         },
-        "animated": { "type": "boolean", "description": "Show animated flow on connection" },
+        "animated": {
+          "type": "boolean",
+          "description": "Show animated flow on connection"
+        },
         "arrows": { "$ref": "#/$defs/edgeArrows" },
         "path": { "$ref": "#/$defs/pathType" },
         "source_handle": { "$ref": "#/$defs/handlePosition" },
         "target_handle": { "$ref": "#/$defs/handlePosition" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "metadata": { "$ref": "#/$defs/edgeMetadata" }
       }
     },
@@ -265,12 +487,19 @@
         { "required": ["from", "to"], "not": { "required": ["nodes"] } },
         {
           "required": ["nodes"],
-          "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] }
+          "not": {
+            "anyOf": [{ "required": ["from"] }, { "required": ["to"] }, { "required": ["edge"] }]
+          }
         }
       ],
       "properties": {
+        "id": { "$ref": "#/$defs/stableId" },
         "from": { "type": "string", "description": "Source node id" },
         "to": { "type": "string", "description": "Target node id" },
+        "edge": {
+          "$ref": "#/$defs/stableId",
+          "description": "ID of a connection with the same directed from/to endpoints"
+        },
         "nodes": {
           "type": "array",
           "description": "Node ids highlighted together at this step. Use instead of from/to when a step involves one node, or more than two.",
@@ -293,6 +522,7 @@
       "properties": {
         "name": { "type": "string" },
         "description": { "type": "string" },
+        "extensions": { "$ref": "#/$defs/extensions" },
         "steps": {
           "type": "array",
           "items": { "$ref": "#/$defs/step" }
@@ -325,7 +555,10 @@
       "properties": {
         "borderless": { "type": "boolean" },
         "icon_url": { "type": "string", "format": "uri" },
-        "icon_layout": { "type": "string", "enum": ["left", "right", "top", "bottom"] },
+        "icon_layout": {
+          "type": "string",
+          "enum": ["left", "right", "top", "bottom"]
+        },
         "image_url": { "type": "string", "format": "uri" }
       }
     },

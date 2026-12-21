@@ -1,0 +1,38 @@
+{
+  "agentic": "0.1",
+  "extensions": {
+    "com.example.governance": { "review": { "required": true, "teams": ["security", "platform"] } },
+    "org.example.future": ["draft", 3, null]
+  },
+  "nodes": {
+    "planner": {
+      "type": "agent",
+      "metadata": { "region": "us" },
+      "extensions": { "com.example.catalog": "planner-service" },
+      "edges": [
+        {
+          "id": "search-request",
+          "to": "search",
+          "metadata": { "label_pos": 0.75 },
+          "extensions": { "com.example.latency": [20, 40] }
+        }
+      ]
+    },
+    "search": { "type": "tool" }
+  },
+  "edges": [
+    {
+      "id": "search-response",
+      "from": "search",
+      "to": "planner",
+      "extensions": { "com.example.response": { "cacheable": true } }
+    }
+  ],
+  "scenarios": {
+    "query": {
+      "name": "Query",
+      "extensions": { "com.example.audit": null },
+      "steps": [{ "from": "planner", "to": "search", "edge": "search-request" }]
+    }
+  }
+}

@@ -35,14 +35,111 @@ Label defaults to the node id. Edge type defaults to `request`.
 
 ## Top-level structure
 
-| Key         | Type   | Required | Description                      |
-| ----------- | ------ | -------- | -------------------------------- |
-| `agentic`   | string | yes      | Spec version (`"0.1"`)           |
-| `diagram`   | object | no       | Diagram metadata                 |
-| `nodes`     | map    | no       | Node definitions (id → node)     |
-| `edges`     | array  | no       | Connections between nodes        |
-| `scenarios` | map    | no       | Flow definitions (id → scenario) |
-| `layout`    | object | no       | Visual/rendering hints           |
+| Key            | Type   | Required | Description                          |
+| -------------- | ------ | -------- | ------------------------------------ |
+| `agentic`      | string | yes      | Spec version (`"0.1"`)               |
+| `diagram`      | object | no       | Diagram metadata                     |
+| `nodes`        | map    | no       | Node definitions (id → node)         |
+| `edges`        | array  | no       | Connections between nodes            |
+| `scenarios`    | map    | no       | Flow definitions (id → scenario)     |
+| `extensions`   | map    | no       | Namespaced portable data (see below) |
+| `layout`       | object | no       | Visual/rendering hints               |
+| `views`        | map    | no       | Named projections of the model       |
+| `layers`       | map    | no       | Named presentation memberships       |
+| `architecture` | map    | no       | C4 roles and drill-down targets      |
+| `tags`         | map    | no       | Exact, case-sensitive tags per node  |
+
+## Model views
+
+The implicit All view presents the model with its base layout. Each saved view has a stable key, a display `name` and an explicit `nodes` list. Start with `nodes: []` for a tag-driven view. The reserved view key `all` refers to the implicit view in the application.
+
+```yaml
+tags:
+  writer: [worker]
+  planner: [worker]
+views:
+  engineering:
+    name: Engineering
+    nodes: [web-search, workers-zone]
+    include_tags: [worker]
+    exclude_nodes: [planner]
+    exclude_edges: [search-unused]
+    positions:
+      writer: [320, 140]
+    edge_bends:
+      search: null
+    collapsed:
+      workers-zone: false
+    visible_layers: [platform]
+```
+
+- Start with the explicit nodes and add nodes that match any value in `include_tags`. A tag filter can match future additions. Explicit `exclude_nodes` wins over both inclusion methods.
+- Omit `edges` to induce connections between visible nodes. A supplied `edges` list limits connections to those IDs, and `edges: []` shows none. `exclude_edges` removes individual connections in either mode. Every visible connection needs both endpoints.
+- Sparse `positions` use the same `[x, y]` coordinates as `layout.positions`. A missing override inherits the base value. `collapsed` maps node IDs to booleans, including `false` to override a collapsed default. `edge_bends` maps edge IDs to orthogonal routing overrides, with `null` restoring automatic routing.
+- Each non-null bend override has `source` and `target` handles and 1–24 `guides`. A handle is `n`, `e`, `s`, `w`, `auto`, `{ side, offset }` with an offset in [0, 1], or `{ x, y }`. Each guide is `{ axis, offset }` with alternating `x` and `y` axes. Guide offsets and optional `entry` and `exit` offsets range from −1,000,000 to 1,000,000.
+- Overrides may refer to model items currently hidden by the view. They apply when the item is visible. Keep personal camera position and navigation history in the client.
+
+## Layers
+
+Each layer has a stable key and a display `name`. Optional `nodes` and `edges` lists assign any number of layers to the same model item, including zone nodes. `locked: true` protects items with a visible membership in that layer. Node and edge memberships are independent, and unassigned items belong to the base. Deleting a layer preserves the model items.
+
+```yaml
+layers:
+  platform:
+    name: Platform
+    nodes: [worker, workers-zone, web-search]
+    edges: [search]
+  security:
+    name: Security
+    nodes: [web-search, review]
+    locked: true
+```
+
+The view's `visible_layers` saves its default layer selection. Omit it for all layers, or use an empty list for the unassigned base. A model item assigned to several layers is visible when any of its layers is enabled, subject to the view scope and, for an edge, its endpoints. Keep temporary toggles in the client until the user saves a new view default.
+
+## Architecture
+
+The `architecture` map adds a C4 role to an existing node, independent of the node's type or its canvas grouping. Roles are `person`, `system`, `container` and `component`. A node may reference one `parent` that also has a role, and parent chains must be acyclic. Choose at most one drill-down field per node. Use `detail_view` for an authored view or `source_url` for an absolute, credential-free HTTP(S) URI. Percent-encode literal brackets in the path, query or fragment and literal hash characters inside the fragment. Prefer source links pinned to a revision. Existing `linked_diagram` navigation has its own field.
+
+```yaml
+architecture:
+  assistant:
+    role: system
+  worker:
+    role: container
+    parent: assistant
+    detail_view: engineering
+  writer:
+    role: component
+    parent: worker
+    source_url: https://github.com/example/research/blob/c4da79e/writer.ts
+```
+
+### Validation and limits
+
+The package validator checks that references resolve to model nodes, explicit edge IDs (including inline edges), saved views or layers as appropriate. References use stable IDs of at most 256 UTF-8 bytes. The names `constructor` and `prototype` are reserved in addition to the stable ID restrictions. List entries are unique within each list. Within these four model sections, an own optional field set to `undefined` is treated as omitted. Map entries and array items require actual values.
+
+A document can define up to 64 views and 64 layers, with up to 2,000 entries in node reference lists or node-keyed maps and 4,000 in edge reference lists or edge-keyed maps. Display names are nonblank and at most 128 characters. Each tag list has at most 32 nonblank tags of up to 64 characters. Source URLs are limited to 2,048 characters. When model sections are present, the validator supports a graph of up to 10,000 nodes and 20,000 edges and checks a shared budget of 20,000 entries across the four sections. The budget counts each property or list item read by section validation, including repeated aliases.
+
+## Portable extensions
+
+In programmatic inputs, omit `extensions` when absent. An explicit `extensions: undefined` is invalid at every supported scope.
+
+The optional `extensions` map may appear at the document root, on a node (including a component), on either form of edge, or on a scenario. Each key has at least two dot-separated labels in lower-case reverse-domain notation, such as `com.example.governance`. Labels use ASCII letters, digits and interior hyphens and are at most 63 characters each.
+
+```yaml
+agentic: '0.1'
+extensions:
+  com.example.governance:
+    review:
+      required: true
+      teams: [security, platform]
+  org.example.future: [draft, 3, null]
+```
+
+Values are JSON data: null, booleans, finite numbers, strings, arrays and objects. Object keys named `__proto__`, `constructor` or `prototype` are forbidden at any depth. Treat unknown namespaces as opaque data and preserve them during unrelated edits. Standard properties, scalar node metadata and edge presentation hints keep their existing meaning. Keep private source bindings outside this portable format. Omit extension data by default when generating AI context, public previews or diagnostics.
+
+Each map permits up to 32 namespaces. Each nested array or object permits up to 64 entries, and every key is limited to 128 UTF-8 bytes. Each namespace value starts at depth zero and its descendants can reach depth eight. The compact JSON encoding of each map is limited to 16 KiB, with a combined limit of 64 KiB across all maps in one document. The package validator enforces these limits on parsed data, including repeated references to the same value.
 
 ## Diagram
 
@@ -240,6 +337,7 @@ Both forms produce identical results. On import, inline edges are merged with to
 
 | Property        | Type    | Required       | Default   | Description                                 |
 | --------------- | ------- | -------------- | --------- | ------------------------------------------- |
+| `id`            | string  | no             | —         | Stable connection ID                        |
 | `from`          | string  | top-level only | —         | Source node id (inferred when inline)       |
 | `to`            | string  | yes            | —         | Target node id                              |
 | `type`          | string  | no             | `request` | Edge type (see below)                       |
@@ -250,6 +348,24 @@ Both forms produce identical results. On import, inline edges are merged with to
 | `source_handle` | string  | no             | —         | Connection point on source node (see below) |
 | `target_handle` | string  | no             | —         | Connection point on target node (see below) |
 | `metadata`      | object  | no             | —         | Presentation hints for the edge (see below) |
+
+### Connection identities
+
+A connection can have an optional `id`. Connection IDs are unique across the
+whole diagram, including inline and top-level edges. Preserve an ID when
+editing the label, type or position of its connection. Parallel edges can have
+the same endpoints and label and use different IDs.
+
+Connection and step IDs are strings with at least one non-whitespace
+character and a maximum of 256 UTF-8 bytes. They cannot contain a slash,
+C0 or C1 control characters, or an unpaired UTF-16 surrogate. The values
+`.`, `..`, and names enclosed in double underscores such as `__name__`
+are reserved. IDs are compared as written, including case and spaces.
+
+Documents that omit IDs remain valid. An editor can assign IDs when it
+imports a document and include them in a later save or export. An older
+editor may display the endpoints of a message while losing its connection
+identity on export. An older, strict 0.1 validator can reject the added fields.
 
 ### Edge metadata
 
@@ -350,6 +466,8 @@ scenarios:
 
 | Property   | Type   | Required | Default | Description                                            |
 | ---------- | ------ | -------- | ------- | ------------------------------------------------------ |
+| `id`       | string | no       | —       | Stable step ID, unique within its scenario             |
+| `edge`     | string | no       | —       | Connection ID used by this message step                |
 | `from`     | string | yes\*    | —       | Source node id                                         |
 | `to`       | string | yes\*    | —       | Target node id                                         |
 | `nodes`    | array  | yes\*    | —       | Node ids highlighted together (see below)              |
@@ -374,6 +492,31 @@ steps:
 ```
 
 `nodes` must list at least one id, with no duplicates.
+
+A message step can use `edge` to identify a connection explicitly. The named
+connection must exist and its directed endpoints must agree with the step's
+`from` and `to`. A highlight step cannot carry `edge`. Multiple steps can
+reference the same connection, each with its own step identity. Step order
+comes from the sequence. When a legacy step has two matching connections, its
+endpoints alone cannot identify which one it refers to.
+
+```yaml
+edges:
+  - { id: first_request, from: orchestrator, to: inventory-agent, label: Check stock }
+  - { id: retry, from: orchestrator, to: inventory-agent, label: Check stock }
+scenarios:
+  recovery:
+    name: Retry a request
+    steps:
+      - { id: attempt_1, edge: first_request, from: orchestrator, to: inventory-agent }
+      - { id: attempt_2, edge: retry, from: orchestrator, to: inventory-agent }
+      - { id: attempt_3, edge: retry, from: orchestrator, to: inventory-agent }
+```
+
+The package validator checks ID uniqueness, reference existence and endpoint
+agreement, and reports errors with JSON Pointer field paths. The standalone
+JSON Schema checks the field shapes and leaves cross-reference checks and the
+exact UTF-8 byte limit and lone surrogate rejection to the package validator.
 
 ### Fragment
 
@@ -482,7 +625,7 @@ layout:
 
 **`from`/`to` not `source`/`target`** — Consistent between edges and scenario steps. More readable.
 
-**Edges as array, not map** — Edge IDs aren't meaningful to humans. Auto-generated on import.
+**Edges as an array** — An optional ID identifies a connection for references while the array keeps inline and top-level connections concise.
 
 **Inline or top-level edges** — Edges can be defined on the node (`edges:` array, `from` inferred) or in the top-level `edges:` array (explicit `from`/`to`). Both forms produce identical results and can be mixed. Inline form is more terse and co-locates connections with the node; top-level form is better for responses and cross-cutting edges.
 

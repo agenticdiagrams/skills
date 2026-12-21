@@ -1,7 +1,7 @@
 {
   "name": "agentic-diagrams",
   "description": "Author and validate .agentic.yaml files — the open schema for diagramming agentic systems (agents, tools, routers, guardrails, memory, flows, scenarios) at agenticdiagrams.com.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "agenticdiagrams"
   },
