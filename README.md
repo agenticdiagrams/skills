@@ -55,7 +55,7 @@ The skill activates automatically. The output lands as a `.agentic.yaml` file yo
         └── references/
             ├── spec.md                  # full human-readable spec (vendored)
             ├── agentic.schema.json      # machine-readable JSON Schema (vendored)
-            └── examples/                # worked .agentic.yaml examples (vendored)
+            └── examples/                # worked YAML and JSON examples (vendored)
 ```
 
 One canonical skill directory serves both distribution channels:

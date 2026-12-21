@@ -19,6 +19,8 @@ Read these files from the skill's own directory (paths relative to this SKILL.md
 | `references/agentic.schema.json` | The machine-readable JSON Schema (draft 2020-12) — the authority on valid fields, enums, and shapes |
 | `references/examples/simple-agent.agentic.yaml` | A small complete example (agent + tool + model + scenario) |
 | `references/examples/multi-agent-with-guardrails.agentic.yaml` | A larger example (multi-agent, guardrails, groups) |
+| `references/examples/namespaced-extensions.json` | Portable extension data at several scopes |
+| `references/examples/research-assistant-views.json` | Named views, layers and architecture levels in one model |
 
 Bundled spec version: **0.1**. Before authoring or validating, read `references/spec.md` — do not work from memory of other diagram formats, and do not invent node types, edge types, or field names that are not in the bundled spec.
 
@@ -97,6 +99,7 @@ Validate by checking the YAML against `references/agentic.schema.json` yourself 
 2. **No invented keys.** The schema sets `additionalProperties: false` almost everywhere — every field name must appear in the schema for that object. A typo'd or guessed key is an error, not a no-op.
 3. **Node types:** every node's `type` is one of the schema's `nodeType` enum values (29 of them — check the enum, not memory).
 4. **Enums generally:** edge `type`, step `type`, `path`, `arrows`, `fragment.type`/`position`, `note.position`, `layout.direction`, `diagram.type` all have closed enum values in the schema.
+   - For views, layers, architecture and tags, check references, parent cycles, alternating bend axes and the shared entry budget in `references/spec.md`.
    - For each `extensions` map, check the limits in `references/spec.md` separately. JSON Schema alone cannot enforce eight levels below a namespace, 128-byte keys, 16 KiB per map or 64 KiB across all maps. Count compact UTF-8 JSON, including repeated aliases.
 5. **References resolve** — the JSON Schema *cannot* check these; verify them explicitly:
    - Every edge `to` (and top-level `from`) names an existing node id

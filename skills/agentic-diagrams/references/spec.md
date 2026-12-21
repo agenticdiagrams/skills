@@ -117,11 +117,13 @@ architecture:
 
 ### Validation and limits
 
-The package validator checks that references resolve to model nodes, explicit edge IDs (including inline edges), saved views or layers as appropriate. References use stable IDs of at most 256 UTF-8 bytes. The names `constructor` and `prototype` are reserved in addition to the stable ID restrictions. List entries are unique within each list. In programmatic inputs, an own optional field set to `undefined` is treated as omitted. Map entries and array items require actual values.
+The package validator checks that references resolve to model nodes, explicit edge IDs (including inline edges), saved views or layers as appropriate. References use stable IDs of at most 256 UTF-8 bytes. The names `constructor` and `prototype` are reserved in addition to the stable ID restrictions. List entries are unique within each list. Within these four model sections, an own optional field set to `undefined` is treated as omitted. Map entries and array items require actual values.
 
 A document can define up to 64 views and 64 layers, with up to 2,000 entries in node reference lists or node-keyed maps and 4,000 in edge reference lists or edge-keyed maps. Display names are nonblank and at most 128 characters. Each tag list has at most 32 nonblank tags of up to 64 characters. Source URLs are limited to 2,048 characters. When model sections are present, the validator supports a graph of up to 10,000 nodes and 20,000 edges and checks a shared budget of 20,000 entries across the four sections. The budget counts each property or list item read by section validation, including repeated aliases.
 
 ## Portable extensions
+
+In programmatic inputs, omit `extensions` when absent. An explicit `extensions: undefined` is invalid at every supported scope.
 
 The optional `extensions` map may appear at the document root, on a node (including a component), on either form of edge, or on a scenario. Each key has at least two dot-separated labels in lower-case reverse-domain notation, such as `com.example.governance`. Labels use ASCII letters, digits and interior hyphens and are at most 63 characters each.
 

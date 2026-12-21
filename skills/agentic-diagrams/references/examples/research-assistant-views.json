@@ -1,0 +1,89 @@
+{
+  "agentic": "0.1",
+  "diagram": { "name": "Research Assistant" },
+  "nodes": {
+    "requester": { "type": "human" },
+    "assistant": { "type": "system", "label": "Research Assistant" },
+    "worker": { "type": "backend" },
+    "planner": { "type": "agent", "edges": [{ "id": "search", "to": "web-search" }] },
+    "writer": { "type": "agent" },
+    "web-search": { "type": "tool" },
+    "review": { "type": "guardrail" },
+    "workers-zone": { "type": "group" }
+  },
+  "edges": [
+    { "id": "request", "from": "requester", "to": "assistant" },
+    { "id": "report", "from": "writer", "to": "review" },
+    { "id": "other-search", "from": "planner", "to": "web-search" }
+  ],
+  "tags": {
+    "planner": ["worker"],
+    "writer": ["worker"],
+    "review": ["worker", "security"]
+  },
+  "views": {
+    "context": {
+      "name": "System context",
+      "nodes": ["requester", "assistant", "web-search"],
+      "edges": ["request"]
+    },
+    "containers": {
+      "name": "Containers",
+      "nodes": ["requester", "worker", "web-search"]
+    },
+    "engineering": {
+      "name": "Engineering",
+      "nodes": ["web-search", "workers-zone"],
+      "include_tags": ["worker"],
+      "exclude_nodes": ["review"],
+      "exclude_edges": ["other-search"],
+      "positions": { "writer": [320, 140] },
+      "edge_bends": {
+        "search": {
+          "source": "e",
+          "target": { "side": "w", "offset": 0.75 },
+          "entry": 15,
+          "guides": [
+            { "axis": "x", "offset": 80 },
+            { "axis": "y", "offset": -20 }
+          ]
+        }
+      },
+      "collapsed": { "workers-zone": false },
+      "visible_layers": ["platform"]
+    },
+    "deployment": {
+      "name": "Deployment",
+      "nodes": ["writer", "planner", "web-search", "workers-zone"],
+      "positions": { "writer": [40, 180] },
+      "edge_bends": { "search": null },
+      "collapsed": { "workers-zone": true },
+      "visible_layers": []
+    }
+  },
+  "layers": {
+    "platform": {
+      "name": "Platform",
+      "nodes": ["worker", "workers-zone", "web-search"],
+      "edges": ["search"]
+    },
+    "security": {
+      "name": "Security",
+      "nodes": ["web-search", "review"],
+      "edges": ["report"],
+      "locked": true
+    }
+  },
+  "architecture": {
+    "requester": { "role": "person" },
+    "assistant": { "role": "system", "detail_view": "containers" },
+    "worker": { "role": "container", "parent": "assistant", "detail_view": "engineering" },
+    "planner": { "role": "component", "parent": "worker" },
+    "writer": {
+      "role": "component",
+      "parent": "worker",
+      "source_url": "https://github.com/example/research/blob/c4da79e/writer.ts"
+    },
+    "web-search": { "role": "system" }
+  }
+}
