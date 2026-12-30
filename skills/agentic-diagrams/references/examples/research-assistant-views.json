@@ -1,5 +1,5 @@
 {
-  "agentic": "0.1",
+  "agentic": "0.1.11",
   "diagram": { "name": "Research Assistant" },
   "nodes": {
     "requester": { "type": "human" },

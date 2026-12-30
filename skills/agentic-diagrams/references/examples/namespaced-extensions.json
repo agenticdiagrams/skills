@@ -1,5 +1,5 @@
 {
-  "agentic": "0.1",
+  "agentic": "0.1.11",
   "extensions": {
     "com.example.governance": { "review": { "required": true, "teams": ["security", "platform"] } },
     "org.example.future": ["draft", 3, null]
