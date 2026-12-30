@@ -4,10 +4,16 @@ A YAML format for describing agentic system diagrams as human-readable text.
 
 File extension: `.agentic.yaml` or `.agentic.yml`
 
+## Writer release
+
+Write the full schema release targeted by the writer, for example `agentic: '0.1.11'`. Quote it as a string. A new export declares the release used for that export. It does not establish when the original diagram was created.
+
+The 0.1 family accepts `0.1` (legacy, patch unknown) and `0.1.N` with a nonnegative decimal patch and no leading zeros. Validate content against the installed schema. The header does not select a historical validator, fetch code or guarantee support for newer fields. Readers that require exactly `0.1` need an update.
+
 ## Minimum valid document
 
 ```yaml
-agentic: '0.1'
+agentic: '0.1.11'
 ```
 
 An empty diagram. Name defaults to `"Untitled"`, no nodes, no edges.
@@ -15,7 +21,7 @@ An empty diagram. Name defaults to `"Untitled"`, no nodes, no edges.
 A practical minimum:
 
 ```yaml
-agentic: '0.1'
+agentic: '0.1.11'
 nodes:
   my-agent:
     type: agent
@@ -37,7 +43,7 @@ Label defaults to the node id. Edge type defaults to `request`.
 
 | Key            | Type   | Required | Description                          |
 | -------------- | ------ | -------- | ------------------------------------ |
-| `agentic`      | string | yes      | Spec version (`"0.1"`)               |
+| `agentic`      | string | yes      | Writer release, or legacy `"0.1"`    |
 | `diagram`      | object | no       | Diagram metadata                     |
 | `nodes`        | map    | no       | Node definitions (id → node)         |
 | `edges`        | array  | no       | Connections between nodes            |
@@ -128,7 +134,7 @@ In programmatic inputs, omit `extensions` when absent. An explicit `extensions: 
 The optional `extensions` map may appear at the document root, on a node (including a component), on either form of edge, or on a scenario. Each key has at least two dot-separated labels in lower-case reverse-domain notation, such as `com.example.governance`. Labels use ASCII letters, digits and interior hyphens and are at most 63 characters each.
 
 ```yaml
-agentic: '0.1'
+agentic: '0.1.11'
 extensions:
   com.example.governance:
     review:
@@ -144,7 +150,7 @@ Each map permits up to 32 namespaces. Each nested array or object permits up to 
 ## Diagram
 
 ```yaml
-agentic: '0.1'
+agentic: '0.1.11'
 diagram:
   name: My Diagram
   description: Optional description
@@ -199,7 +205,7 @@ These properties are meaningful for specific node types but accepted on any node
 | `is_looping`       | boolean | agent                    | Runs in a loop                                                         |
 | `auth`             | string  | agent, backend           | Auth mechanism (OAuth, JWT, etc)                                       |
 | `auth_detail`      | string  | agent, backend           | Auth subtitle/detail                                                   |
-| `provider`         | string  | model                    | Model provider (OpenAI, etc)                                           |
+| `provider`         | string  | model, project, usage    | Model, cloud or API provider                                           |
 | `model`            | string  | agent, model             | Model identifier (e.g. `claude-sonnet-4-6`)                            |
 | `content`          | string  | prompt, note, text_label | Text content                                                           |
 | `example_response` | string  | agent                    | Example agent response                                                 |
@@ -274,6 +280,32 @@ Core types for agentic systems:
 | `aggregator`     | Data aggregator / collector    | —                                                          |
 | `observability`  | Monitoring / logging / tracing | —                                                          |
 | `channel`        | Communication channel          | `web`, `email`, `mobile`, `chat`, `app`                    |
+
+Infrastructure types:
+
+| Type                | Description                                       | Common sub_types               |
+| ------------------- | ------------------------------------------------- | ------------------------------ |
+| `cloud_project`     | Cloud resource and access boundary                | —                              |
+| `api_usage_account` | Account against which API consumption is recorded | `prepaid`, `metered`, `hybrid` |
+
+Use `provider` for the cloud or API vendor and `label` for a public-safe alias. A project can span regions and several projects can share a billing account. Use separate nodes for a service endpoint, its usage account and any recurring subscription. Link them with edges only where the relationship is known. Omit unknown fields, credentials and account numbers.
+
+```yaml
+agentic: '0.1.11'
+nodes:
+  sandbox:
+    type: cloud_project
+    label: Sandbox
+    provider: Example Cloud
+    metadata: { infraEnvironment: dev }
+  usage:
+    type: api_usage_account
+    label: Team API
+    provider: Example API
+    sub_type: metered
+edges:
+  - { from: sandbox, to: usage, type: data, label: Records API usage }
+```
 
 Structural types:
 
@@ -635,10 +667,12 @@ layout:
 
 Node types that differ between YAML and internal representation:
 
-| YAML spec        | Internal (editor) |
-| ---------------- | ----------------- |
-| `knowledge_base` | `knowledgeBase`   |
-| `text_label`     | `textLabel`       |
+| YAML spec           | Internal (editor) |
+| ------------------- | ----------------- |
+| `knowledge_base`    | `knowledgeBase`   |
+| `cloud_project`     | `cloudProject`    |
+| `api_usage_account` | `apiUsageAccount` |
+| `text_label`        | `textLabel`       |
 
 All other types are identical in both formats.
 

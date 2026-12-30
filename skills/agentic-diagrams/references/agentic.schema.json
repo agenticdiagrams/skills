@@ -10,8 +10,9 @@
     "extensions": { "$ref": "#/$defs/extensions" },
     "agentic": {
       "type": "string",
-      "const": "0.1",
-      "description": "Spec version"
+      "examples": ["0.1.11"],
+      "pattern": "^0[.]1(?:[.](?:0|[1-9][0-9]*))?$",
+      "description": "Schema release used to write the document, e.g. 0.1.11. Legacy 0.1 omits the patch."
     },
     "diagram": { "$ref": "#/$defs/diagram" },
     "nodes": {
@@ -282,6 +283,8 @@
         "user",
         "output",
         "knowledge_base",
+        "cloud_project",
+        "api_usage_account",
         "environment",
         "text_label",
         "divider"

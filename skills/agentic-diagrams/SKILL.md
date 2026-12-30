@@ -22,7 +22,7 @@ Read these files from the skill's own directory (paths relative to this SKILL.md
 | `references/examples/namespaced-extensions.json` | Portable extension data at several scopes |
 | `references/examples/research-assistant-views.json` | Named views, layers and architecture levels in one model |
 
-Bundled spec version: **0.1**. Before authoring or validating, read `references/spec.md` — do not work from memory of other diagram formats, and do not invent node types, edge types, or field names that are not in the bundled spec.
+Bundled schema target: **0.1.11**. Before authoring or validating, read `references/spec.md` — do not work from memory of other diagram formats, and do not invent node types, edge types, or field names that are not in the bundled spec.
 
 ## Authoring workflow
 
@@ -35,7 +35,7 @@ Bundled spec version: **0.1**. Before authoring or validating, read `references/
    - The flow or user journey that brings the pieces together
 2. **Read `references/spec.md`** and pick node and edge types from it — never invent them.
 3. **Draft the YAML** with:
-   - `agentic: '0.1'` at the top (quoted — it is a string, not a number)
+   - `agentic: '0.1.11'` at the top (quoted — it is a string, not a number)
    - A `diagram:` block with `name` and optional `description`
    - A `nodes:` map keyed by stable, **kebab-case** ids (`support-agent`, `kb-search`, `stripe-api`)
    - Edges either inline on each node (`edges: [{ to: other-node }]`) or in a top-level `edges:` array — both are valid and can be mixed; inline is terser, top-level suits responses and cross-cutting edges
@@ -54,6 +54,7 @@ When asked to diagram a repo, service, or file from its source, inspect the code
 - **Entry points and triggers** — HTTP handlers, queue consumers, cron jobs, webhooks → `trigger`, `gateway`, or `channel` nodes; end users → `user` or `human`
 - **Agent loops** — code that calls an LLM in a loop with tools → `agent` (set `is_looping: true` where applicable); the model itself → `model` with `provider`
 - **Tool calls** — functions/APIs/MCP servers the agent invokes → `tool` with a `sub_type` (`mcp`, `api`, `function`, `custom`)
+- **Infrastructure** — use `cloud_project` for a resource boundary and `api_usage_account` for API consumption. Set `provider` when known. Use `sub_type` such as `prepaid` or `metered` for usage. Keep subscriptions separate and omit credentials and account numbers.
 - **State** — vector stores, databases, caches, session state → `memory` (with `ttl`/`scope`) or `knowledge_base`; other backing services → `backend`
 - **Control flow** — branching/dispatch logic → `router`; validation/safety/policy checks → `guardrail`; fan-in → `aggregator`
 - **Boundaries** — deployment or trust boundaries → `group` nodes with children pointing at them via `group:`
@@ -63,7 +64,7 @@ Then model the main request path as a scenario: one step per hop, `type: return`
 ### Minimal example
 
 ```yaml
-agentic: '0.1'
+agentic: '0.1.11'
 
 diagram:
   name: Support Bot
@@ -95,9 +96,9 @@ The bundled `references/examples/` files show fuller diagrams, including scenari
 
 Validate by checking the YAML against `references/agentic.schema.json` yourself — read the schema and verify the document conforms. No tooling is required. Work through this checklist; it covers the real failure modes:
 
-1. **Version:** `agentic: '0.1'` is present and is a quoted string (unquoted `0.1` parses as a number and fails).
+1. **Version:** `agentic: '0.1.11'` is the quoted writer release for new documents. Accept legacy `'0.1'` and decimal patches in the same family. Preserve the declared release on a read-only validation.
 2. **No invented keys.** The schema sets `additionalProperties: false` almost everywhere — every field name must appear in the schema for that object. A typo'd or guessed key is an error, not a no-op.
-3. **Node types:** every node's `type` is one of the schema's `nodeType` enum values (29 of them — check the enum, not memory).
+3. **Node types:** every node's `type` is one of the schema's `nodeType` enum values (31 of them — check the enum, not memory).
 4. **Enums generally:** edge `type`, step `type`, `path`, `arrows`, `fragment.type`/`position`, `note.position`, `layout.direction`, `diagram.type` all have closed enum values in the schema.
    - For views, layers, architecture and tags, check references, parent cycles, alternating bend axes and the shared entry budget in `references/spec.md`.
    - For each `extensions` map, check the limits in `references/spec.md` separately. JSON Schema alone cannot enforce eight levels below a namespace, 128-byte keys, 16 KiB per map or 64 KiB across all maps. Count compact UTF-8 JSON, including repeated aliases.
@@ -125,7 +126,7 @@ Optional: if the user has a Node.js project and wants programmatic validation, t
 
 ## Staying current
 
-The live spec and schema are published at `https://agenticdiagrams.com/docs/spec/` and `https://agenticdiagrams.com/schemas/agentic/0.1.json`. Consult them only if the user explicitly asks to check for a newer spec version, or if a file declares a spec version newer than the bundled `0.1`. Inability to reach them is never a blocker — the bundled references are sufficient.
+The live spec and schema are published at `https://agenticdiagrams.com/docs/spec/` and `https://agenticdiagrams.com/schemas/agentic/0.1.json`. Consult them only if the user explicitly asks to check for a newer spec version, or if a file declares a spec version newer than the bundled `0.1.11`. Inability to reach them is never a blocker — the bundled references are sufficient.
 
 ## Do not
 
