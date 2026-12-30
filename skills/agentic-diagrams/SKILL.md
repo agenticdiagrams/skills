@@ -54,6 +54,7 @@ When asked to diagram a repo, service, or file from its source, inspect the code
 - **Entry points and triggers** — HTTP handlers, queue consumers, cron jobs, webhooks → `trigger`, `gateway`, or `channel` nodes; end users → `user` or `human`
 - **Agent loops** — code that calls an LLM in a loop with tools → `agent` (set `is_looping: true` where applicable); the model itself → `model` with `provider`
 - **Tool calls** — functions/APIs/MCP servers the agent invokes → `tool` with a `sub_type` (`mcp`, `api`, `function`, `custom`)
+- **Infrastructure** — use `cloud_project` for a resource boundary and `api_usage_account` for API consumption. Set `provider` when known. Use `sub_type` such as `prepaid` or `metered` for usage. Keep subscriptions separate and omit credentials and account numbers.
 - **State** — vector stores, databases, caches, session state → `memory` (with `ttl`/`scope`) or `knowledge_base`; other backing services → `backend`
 - **Control flow** — branching/dispatch logic → `router`; validation/safety/policy checks → `guardrail`; fan-in → `aggregator`
 - **Boundaries** — deployment or trust boundaries → `group` nodes with children pointing at them via `group:`
@@ -97,7 +98,7 @@ Validate by checking the YAML against `references/agentic.schema.json` yourself 
 
 1. **Version:** `agentic: '0.1'` is present and is a quoted string (unquoted `0.1` parses as a number and fails).
 2. **No invented keys.** The schema sets `additionalProperties: false` almost everywhere — every field name must appear in the schema for that object. A typo'd or guessed key is an error, not a no-op.
-3. **Node types:** every node's `type` is one of the schema's `nodeType` enum values (29 of them — check the enum, not memory).
+3. **Node types:** every node's `type` is one of the schema's `nodeType` enum values (31 of them — check the enum, not memory).
 4. **Enums generally:** edge `type`, step `type`, `path`, `arrows`, `fragment.type`/`position`, `note.position`, `layout.direction`, `diagram.type` all have closed enum values in the schema.
    - For views, layers, architecture and tags, check references, parent cycles, alternating bend axes and the shared entry budget in `references/spec.md`.
    - For each `extensions` map, check the limits in `references/spec.md` separately. JSON Schema alone cannot enforce eight levels below a namespace, 128-byte keys, 16 KiB per map or 64 KiB across all maps. Count compact UTF-8 JSON, including repeated aliases.

@@ -199,7 +199,7 @@ These properties are meaningful for specific node types but accepted on any node
 | `is_looping`       | boolean | agent                    | Runs in a loop                                                         |
 | `auth`             | string  | agent, backend           | Auth mechanism (OAuth, JWT, etc)                                       |
 | `auth_detail`      | string  | agent, backend           | Auth subtitle/detail                                                   |
-| `provider`         | string  | model                    | Model provider (OpenAI, etc)                                           |
+| `provider`         | string  | model, project, usage    | Model, cloud or API provider                                           |
 | `model`            | string  | agent, model             | Model identifier (e.g. `claude-sonnet-4-6`)                            |
 | `content`          | string  | prompt, note, text_label | Text content                                                           |
 | `example_response` | string  | agent                    | Example agent response                                                 |
@@ -274,6 +274,32 @@ Core types for agentic systems:
 | `aggregator`     | Data aggregator / collector    | —                                                          |
 | `observability`  | Monitoring / logging / tracing | —                                                          |
 | `channel`        | Communication channel          | `web`, `email`, `mobile`, `chat`, `app`                    |
+
+Infrastructure types:
+
+| Type                | Description                                       | Common sub_types               |
+| ------------------- | ------------------------------------------------- | ------------------------------ |
+| `cloud_project`     | Cloud resource and access boundary                | —                              |
+| `api_usage_account` | Account against which API consumption is recorded | `prepaid`, `metered`, `hybrid` |
+
+Use `provider` for the cloud or API vendor and `label` for a public-safe alias. A project can span regions and several projects can share a billing account. Use separate nodes for a service endpoint, its usage account and any recurring subscription. Link them with edges only where the relationship is known. Omit unknown fields, credentials and account numbers.
+
+```yaml
+agentic: '0.1'
+nodes:
+  sandbox:
+    type: cloud_project
+    label: Sandbox
+    provider: Example Cloud
+    metadata: { infraEnvironment: dev }
+  usage:
+    type: api_usage_account
+    label: Team API
+    provider: Example API
+    sub_type: metered
+edges:
+  - { from: sandbox, to: usage, type: data, label: Records API usage }
+```
 
 Structural types:
 
@@ -635,10 +661,12 @@ layout:
 
 Node types that differ between YAML and internal representation:
 
-| YAML spec        | Internal (editor) |
-| ---------------- | ----------------- |
-| `knowledge_base` | `knowledgeBase`   |
-| `text_label`     | `textLabel`       |
+| YAML spec           | Internal (editor) |
+| ------------------- | ----------------- |
+| `knowledge_base`    | `knowledgeBase`   |
+| `cloud_project`     | `cloudProject`    |
+| `api_usage_account` | `apiUsageAccount` |
+| `text_label`        | `textLabel`       |
 
 All other types are identical in both formats.
 

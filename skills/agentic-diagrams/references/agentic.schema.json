@@ -282,6 +282,8 @@
         "user",
         "output",
         "knowledge_base",
+        "cloud_project",
+        "api_usage_account",
         "environment",
         "text_label",
         "divider"
